@@ -184,3 +184,16 @@ body {
   .sidebar.open { transform: translateX(0); }
   .menu-toggle { display: block; }
 }
+
+/* ---------- 交互式练习 ---------- */
+.ex-section { margin-top: 36px; border-top: 1px dashed var(--border); padding-top: 8px; }
+.ex-title { font-size: 19px; color: var(--accent-2); }
+.exercise { background: linear-gradient(135deg, var(--panel), var(--panel-2)); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 16px 0; }
+.ex-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.ex-no { font-size: 13px; font-weight: 600; color: var(--accent); background: rgba(108,140,255,.12); padding: 3px 10px; border-radius: 20px; }
+.ex-hint-btn { background: transparent; color: var(--text-dim); border: 1px solid var(--border); padding: 3px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-left: auto; }
+.ex-hint-btn:hover { border-color: var(--accent-2); color: var(--accent-2); }
+.ex-q { margin: 4px 0 12px; color: #d4d9e2; font-size: 14.5px; }
+.grade-btn { background: var(--accent); color: #fff; border: 0; padding: 5px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.grade-btn:disabled { opacity: .5; cursor: not-allowed; }
+.code-output:not(.empty):not(.err) { color: var(--accent-2); }
