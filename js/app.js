@@ -15,7 +15,98 @@ function clearEditors() {
 /* ---------------- 渲染：理论文章 ---------------- */
 function renderTheory(theory) {
   const blocks = theory.blocks.map(b => blockToHtml(b)).join("");
-  return `<div class="prose">${blocks}</div>`;
+  const ex = theory.exercises ? renderExercises(theory) : "";
+  return `<div class="prose">${blocks}</div>${ex}`;
+}
+
+/* ---------------- 渲染：交互式练习 + 自动判分 ---------------- */
+const EX_MAP = {}; // exId -> exercise 对象，供判分使用
+
+function renderExercises(theory) {
+  if (!theory.exercises || !theory.exercises.length) return "";
+  const cards = theory.exercises.map((ex, i) => {
+    const exId = `${theory.id}_ex${i}`;
+    EX_MAP[exId] = ex;
+    const hint = ex.hint ? `<button class="ex-hint-btn" data-hint="${exId}">💡 提示</button>` : "";
+    return `
+      <div class="exercise" id="excard_${exId}">
+        <div class="ex-head">
+          <span class="ex-no">练习 ${i + 1}</span>
+          ${hint}
+        </div>
+        <p class="ex-q">${inlineCode(escapeHtml(ex.q))}</p>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span>补全代码</span><span class="spacer"></span>
+            <button class="grade-btn" data-grade="${exId}">✓ 运行判分</button>
+          </div>
+          <textarea id="ex_${exId}" class="code-area">${escapeHtml(ex.stub)}</textarea>
+          <div class="code-output empty" id="exout_${exId}"></div>
+        </div>
+      </div>`;
+  }).join("");
+  return `<div class="ex-section"><h2 class="ex-title">🧩 动手练一练</h2>${cards}</div>`;
+}
+
+async function gradeExercise(exId) {
+  const ex = EX_MAP[exId];
+  const ed = editors.find(e => e.getTextArea().id === "ex_" + exId);
+  const out = $(`#exout_${exId}`);
+  const btn = $(`[data-grade="${exId}"]`);
+  if (!ex || !ed || !out) return;
+  const code = ed.getValue();
+  const calls = ex.tests.map(t => JSON.stringify(t.call));
+  const expects = ex.tests.map(t => JSON.stringify(t.expect));
+  const driver = `
+_user = ${JSON.stringify(code)}
+_ns = {}
+exec(_user, _ns)
+_calls = [${calls.join(", ")}]
+_expects = [${expects.join(", ")}]
+_lines = []
+for _c, _e in zip(_calls, _expects):
+    try:
+        _v = eval(_c, _ns)
+        _lines.append(("OK" if str(_v) == _e else "NO") + "|" + _c + "=" + str(_v))
+    except Exception as _ex:
+        _lines.append("NO|" + _c + "=ERROR: " + str(_ex))
+print("__GRADE__" + "##".join(_lines))
+`;
+  btn.disabled = true;
+  btn.textContent = "判分中…";
+  out.className = "code-output";
+  out.textContent = "";
+  const res = await PyRunner.run(driver);
+  const m = res.output.match(/__GRADE__(.*)/);
+  if (!m) {
+    out.textContent = res.output || "（无输出）";
+    out.classList.toggle("err", !res.ok);
+  } else {
+    const results = m[1].split("##");
+    let passed = 0;
+    const details = results.map(r => {
+      const ok = r.startsWith("OK");
+      if (ok) passed++;
+      return `${ok ? "✓" : "✗"} ${r.slice(3)}`;
+    }).join("\n");
+    const allOk = passed === results.length;
+    out.classList.toggle("err", !allOk);
+    out.textContent = `通过 ${passed}/${results.length}\n${details}`;
+  }
+  btn.disabled = false;
+  btn.textContent = "✓ 重新判分";
+}
+
+function bindExercises() {
+  $$("[data-grade]").forEach(btn => {
+    btn.addEventListener("click", () => gradeExercise(btn.dataset.grade));
+  });
+  $$("[data-hint]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ex = EX_MAP[btn.dataset.hint];
+      if (ex && ex.hint) alert("提示：" + ex.hint);
+    });
+  });
 }
 
 function escapeHtml(s) {
@@ -128,7 +219,7 @@ function renderHome() {
   return `
     <div class="hero">
       <h1>Python + AI 学习实验室</h1>
-      <p>为「学过 C、略懂 Python、冲刺大模型实习」的你打造：理论对照 + 浏览器内跑代码 + AI 导师 + 能写进简历的项目。</p>
+      <p>为「学过 C、略懂 Python、冲刺大模型实习」的你打造：理论对照 + 浏览器内跑代码 + 每节配套交互式练习（写完即时判分）+ AI 导师 + 能写进简历的项目。</p>
     </div>
     <div class="cards">
       ${entries.map(e => `<div class="entry-card" data-go="${e.id}"><div class="ico">${e.ico}</div><h3>${escapeHtml(e.title)}</h3><p>点击开始</p></div>`).join("")}
@@ -170,6 +261,7 @@ function show(viewId) {
   });
 
   bindCodeActions();
+  bindExercises();
   if (viewId === "mentor") bindMentor();
 
   // 高亮导航

@@ -12,6 +12,42 @@ const COURSE = {
       id: "py-basics",
       title: "Python 基础语法（对比 C）",
       level: 1,
+      exercises: [
+        {
+          q: "补全函数 first_last(lst)，返回由「第一个元素」和「最后一个元素」组成的新列表。示例：first_last([1,2,3]) → [1, 3]；first_last(['a','b','c','d']) → ['a','d']。",
+          stub: `def first_last(lst):
+    # 用索引 0 和 -1
+    pass`,
+          hint: "列表第一个元素是 lst[0]，最后一个是 lst[-1]，拼成一个新列表返回即可。",
+          tests: [
+            { call: "first_last([1,2,3])", expect: "[1, 3]" },
+            { call: "first_last(['a','b','c','d'])", expect: "['a', 'd']" },
+          ],
+        },
+        {
+          q: "补全函数 count_vowels(s)，统计字符串里元音字母（a/e/i/o/u，大小写都算）的个数。示例：count_vowels('Hello') → 2。",
+          stub: `def count_vowels(s):
+    # 先 s.lower()，再逐个判断是否在 'aeiou'
+    pass`,
+          hint: "用集合 vowels = {'a','e','i','o','u'}，遍历小写后的字符计数。",
+          tests: [
+            { call: "count_vowels('Hello')", expect: "2" },
+            { call: "count_vowels('PYTHON')", expect: "1" },
+            { call: "count_vowels('rhythm')", expect: "0" },
+          ],
+        },
+        {
+          q: "补全函数 merge_scores(a, b)，把两个「名字→分数」的字典合并，分数相加。示例：merge_scores({'A':10,'B':5}, {'B':3,'C':8}) → {'A':10,'B':8,'C':8}。",
+          stub: `def merge_scores(a, b):
+    # 用一个新的空字典逐个累加
+    pass`,
+          hint: "遍历 a 和 b 的每一项，用 result[name] = result.get(name,0)+score。",
+          tests: [
+            { call: "merge_scores({'A':10,'B':5}, {'B':3,'C':8})", expect: "{'A': 10, 'B': 8, 'C': 8}" },
+            { call: "merge_scores({}, {'X':1})", expect: "{'X': 1}" },
+          ],
+        },
+      ],
       blocks: [
         { type: "p", text: "你已经会 C，理解变量、循环、函数、指针。Python 把这些概念“包了糖衣”：不用声明类型、不用手动管理内存、内置丰富数据结构。下面用对照的方式快速过一遍。" },
         { type: "h2", text: "1. 变量与类型：从 static int 到动态类型" },
@@ -73,6 +109,20 @@ with open("demo.txt", "w") as f:
       id: "llm-basics",
       title: "AI / LLM 基础概念",
       level: 1,
+      exercises: [
+        {
+          q: "补全函数 approx_tokens(text)，用「每 4 个字符约 1 个英文 token」的粗略规则估算 token 数（向上取整）。示例：approx_tokens('abcd') → 1，approx_tokens('abcdefgh') → 2。",
+          stub: `def approx_tokens(text):
+    # 提示：用 (len(text) + 3) // 4 做向上取整
+    pass`,
+          hint: "(len(text) + 3) // 4 即可实现向上取整。",
+          tests: [
+            { call: "approx_tokens('abcd')", expect: "1" },
+            { call: "approx_tokens('abcdefgh')", expect: "2" },
+            { call: "approx_tokens('')", expect: "0" },
+          ],
+        },
+      ],
       blocks: [
         { type: "p", text: "生成式 AI 指“能生成内容（文字、图、代码）”的模型；大语言模型（LLM）是其中处理文本的代表，如 GPT 系列。下面用直觉理解几个核心词。" },
         { type: "h2", text: "Token：模型看到的“字”" },
@@ -169,6 +219,30 @@ for chunk in stream:
       id: "ml-intro",
       title: "机器学习入门（NumPy / Pandas）",
       level: 2,
+      exercises: [
+        {
+          q: "补全函数 col_sum(matrix, j)，返回二维列表（矩阵）第 j 列所有元素之和。示例：col_sum([[1,2],[3,4]], 0) → 4（即 1+3）。",
+          stub: `def col_sum(matrix, j):
+    # 每一行的第 j 个元素相加
+    pass`,
+          hint: "用 sum(row[j] for row in matrix) 或 for 循环累加。",
+          tests: [
+            { call: "col_sum([[1,2],[3,4]], 0)", expect: "4" },
+            { call: "col_sum([[1,2,3],[4,5,6]], 2)", expect: "9" },
+          ],
+        },
+        {
+          q: "补全函数 max_index(lst)，返回列表中最大值的「下标」。示例：max_index([3,1,4,1,5]) → 4。",
+          stub: `def max_index(lst):
+    # 遍历并记录“当前最大值及其下标”
+    pass`,
+          hint: "用 best=0，从 i=1 开始遍历，若 lst[i]>lst[best] 则 best=i，最后返回 best。",
+          tests: [
+            { call: "max_index([3,1,4,1,5])", expect: "4" },
+            { call: "max_index([9,2,7])", expect: "0" },
+          ],
+        },
+      ],
       blocks: [
         { type: "p", text: "机器学习 = 从数据中自动找规律。先用 NumPy 感受“向量化计算”（比 C 的 for 循环快得多），再用一个最小线性回归体会训练过程。" },
         { type: "h2", text: "1. NumPy：把循环交给底层 C" },
@@ -360,6 +434,32 @@ model.print_trainable_parameters()   # 通常 < 1% 可训练` },
       id: "agent",
       title: "LLM Agent 与工具调用",
       level: 3,
+      exercises: [
+        {
+          q: "补全函数 route(q)，根据问题返回要调用的工具名：含「天气」→ 'weather'；含数字且含「算」或「+」→ 'calc'；否则 → 'llm'。示例：route('北京天气') → 'weather'，route('帮我算 1+1') → 'calc'。",
+          stub: `def route(q):
+    q = q.lower()
+    # 按规则返回 'weather' / 'calc' / 'llm'
+    pass`,
+          hint: "先判断 '天气' in q，再判断任何数字字符存在且（'算' in q 或 '+' in q）。",
+          tests: [
+            { call: "route('北京天气')", expect: "weather" },
+            { call: "route('帮我算 1+1')", expect: "calc" },
+            { call: "route('讲个冷笑话')", expect: "llm" },
+          ],
+        },
+        {
+          q: "补全函数 has_number(s)，判断字符串里是否包含数字字符。示例：has_number('abc123') → True，has_number('hello') → False。",
+          stub: `def has_number(s):
+    # 任何字符 c.isdigit() 为真即可
+    pass`,
+          hint: "用 any(c.isdigit() for c in s) 一行搞定。",
+          tests: [
+            { call: "has_number('abc123')", expect: "True" },
+            { call: "has_number('hello')", expect: "False" },
+          ],
+        },
+      ],
       blocks: [
         { type: "p", text: "Agent = LLM + 规划 + 工具 + 记忆。让模型不只是“聊天”，而是能查天气、跑代码、调接口来完成任务。2024 年以来 Agent 是实习/社招都很热的方向。" },
         { type: "h2", text: "1. 核心范式：ReAct 与 Function Calling" },
@@ -649,7 +749,72 @@ r = client.chat.completions.create(
     model="gpt-4o-mini",
     messages=[{"role": "user", "content": "北京今天天气如何？"}],
     tools=tools)
-print(r.choices[0].message.tool_calls)   # 模型决定调用 get_weather(city="北京")`,
+    print(r.choices[0].message.tool_calls)   # 模型决定调用 get_weather(city="北京")`,
+    },
+    {
+      id: "p8",
+      title: "项目八 · 凯撒密码加解密",
+      difficulty: 1,
+      tags: ["Python基础", "字符串", "算法", "可运行"],
+      desc: "用纯 Python 实现经典凯撒密码：把字母按固定位数平移。全部代码可在浏览器内直接运行，体会字符与 ASCII 的映射。",
+      steps: [
+        "遍历字符串，对字母字符按字母表平移 shift 位（用 %26 回绕）。",
+        "非字母字符（空格、标点）原样保留。",
+        "用 encrypt 两次（一次 +shift，一次 -shift）验证能还原。",
+      ],
+      starter: `def encrypt(text, shift):
+    res = ""
+    for ch in text:
+        if ch.isalpha():
+            base = ord('A') if ch.isupper() else ord('a')
+            res += chr((ord(ch) - base + shift) % 26 + base)
+        else:
+            res += ch
+    return res
+
+msg = "Hello, AI!"
+secret = encrypt(msg, 3)
+print("原文:", msg)
+print("密文:", secret)
+print("还原:", encrypt(secret, -3))`,
+    },
+    {
+      id: "p9",
+      title: "项目九 · NumPy 成绩仪表盘",
+      difficulty: 1,
+      tags: ["NumPy", "数据分析", "可运行"],
+      desc: "用 NumPy 一键算出一批成绩的统计指标：平均分、极值、及格率。浏览器内直接跑，感受向量化的简洁。",
+      steps: [
+        "用 np.random.randint 生成 10 个 50~99 的成绩。",
+        "用 .mean()/.max()/.min() 算基本统计量。",
+        "用布尔掩码 (data>=60).mean() 算及格率。",
+      ],
+      starter: `import numpy as np
+
+np.random.seed(7)
+scores = np.random.randint(50, 100, 10)
+print("成绩:", scores)
+print("平均分:", round(scores.mean(), 1))
+print("最高:", scores.max(), "最低:", scores.min())
+print("及格率:", f"{(scores >= 60).mean()*100:.0f}%")`,
+    },
+    {
+      id: "p10",
+      title: "项目十 · 回文检测器",
+      difficulty: 1,
+      tags: ["Python基础", "字符串切片", "可运行"],
+      desc: "判断一句英文（忽略大小写与标点）是否是回文。练习字符串切片与生成器表达式，浏览器内直接运行。",
+      steps: [
+        "用生成器表达式把字符串转成「仅小写字母数字」，过滤掉标点与空格。",
+        "比较 s 与 s[::-1] 是否相等。",
+        "分别测试一个回文句和一个普通句子。",
+      ],
+      starter: `def is_palindrome(s):
+    clean = "".join(c.lower() for c in s if c.isalnum())
+    return clean == clean[::-1]
+
+print("'A man a plan a canal Panama':", is_palindrome("A man a plan a canal Panama"))
+print("'hello':", is_palindrome("hello"))`,
     },
   ],
 };
