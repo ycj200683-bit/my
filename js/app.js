@@ -219,7 +219,7 @@ function renderHome() {
   return `
     <div class="hero">
       <h1>Python + AI 学习实验室</h1>
-      <p>为「学过 C、略懂 Python、冲刺大模型实习」的你打造：理论对照 + 浏览器内跑代码 + 每节配套交互式练习（写完即时判分）+ AI 导师 + 能写进简历的项目。</p>
+      <p>为「学过 C、略懂 Python、冲刺大模型实习」的你打造，基于上海交大《动手学大模型》教材：理论对照 + 浏览器内跑代码 + 每节配套交互式练习（写完即时判分）+ AI 导师 + 能写进简历的项目。</p>
     </div>
     <div class="cards">
       ${entries.map(e => `<div class="entry-card" data-go="${e.id}"><div class="ico">${e.ico}</div><h3>${escapeHtml(e.title)}</h3><p>点击开始</p></div>`).join("")}

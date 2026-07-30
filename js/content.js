@@ -566,6 +566,329 @@ ollama run qwen2.5:7b
         { type: "callout", text: "平台里的「阶段项目 + RAG/Agent/LoRA 三个新项目」就是为你简历准备的。每个都建议 fork 到自己的 GitHub，跑通并写 README，面试时直接演示。" },
       ],
     },
+
+    /* ---------------- 12. 提示学习与思维链（交大 Ch2） ---------------- */
+    {
+      id: "llm-prompting",
+      title: "提示学习与思维链",
+      level: 2,
+      exercises: [
+        {
+          q: "补全函数 choose_strategy(task)，根据任务描述返回最合适的提示策略：含「步骤/逐步/推算」任一关键词 → 'CoT'；含「代码/程序/Python」→ 'PoT'；含「范例/示例/参考」→ 'FewShot'；其他 → 'ZeroShot'。",
+          stub: `def choose_strategy(task):
+    # task 转小写后判断关键词
+    pass`,
+          hint: "依次判断 '逐步'/'步骤'/'推算' in task → CoT；'代码'/'程序'/'Python' → PoT；'范例'/'示例'/'参考' → FewShot；否则 ZeroShot。",
+          tests: [
+            { call: "choose_strategy('请逐步推算这道数学题')", expect: "CoT" },
+            { call: "choose_strategy('用Python写一个排序函数')", expect: "PoT" },
+            { call: "choose_strategy('参考下面的范例翻译这句话')", expect: "FewShot" },
+            { call: "choose_strategy('解释什么是机器学习')", expect: "ZeroShot" },
+          ],
+        },
+        {
+          q: "补全函数 calc_self_consistency(answers)，统计列表中出现最多的答案及其次数。示例：calc_self_consistency(['猫','狗','猫','猫','鸟']) → ('猫', 3)。",
+          stub: `def calc_self_consistency(answers):
+    # 用 dict 计数，返回出现次数最多的 (答案, 次数)
+    pass`,
+          hint: "用 Counter 或遍历 dict 找最大值。最后 max(counts.items(), key=lambda x: x[1])。",
+          tests: [
+            { call: "calc_self_consistency(['猫','狗','猫','猫','鸟'])", expect: "('猫', 3)" },
+            { call: "calc_self_consistency(['A','B','A','C','B','A'])", expect: "('A', 3)" },
+          ],
+        },
+        {
+          q: "补全函数 build_react_prompt(task)，返回 ReAct 格式的 prompt 模板：`Question: {task}\nThought: `。只需字符串拼接。",
+          stub: `def build_react_prompt(task):
+    # 用 f-string 返回 Question: ...
+Thought:
+    pass`,
+          hint: "用 f-string: f'Question: {task}\nThought: '。",
+          tests: [
+            { call: "len(build_react_prompt('北京天气'))", expect: "24" },
+            { call: "len(build_react_prompt('算 1+1'))", expect: "25" },
+          ],
+        },
+      ],
+      blocks: [
+        { type: "p", text: "提示学习（Prompting）是大模型应用的核心技能。你不需要训练模型，只需设计好输入（prompt），就能让模型产生高质量输出。这节对比 C 语言思维：你不再「写死逻辑」，而是「用自然语言编程」。"},
+        { type: "h2", text: "1. 零样本 vs 少样本提示" },
+        { type: "callout", text: "直觉类比：零样本 = 直接给新人一句话任务、不给示范。少样本 = 先给他看几个正确完成的例子，让他理解格式与期望，再布置任务。"},
+        { type: "code", runnable: false, note: "需 API Key 本地运行。这里用伪代码展示 Zero-shot 和 Few-shot 的 prompt 差异。", code:
+`# 零样本：直接说任务
+prompt_zero = "将以下英文翻译为中文：Hello world"
+
+# 少样本：先给 2-3 个范例，让模型理解格式
+prompt_few = """
+英文: apple → 中文: 苹果
+英文: banana → 中文: 香蕉
+英文: Hello world → 中文:"""
+# 模型大概率输出 "你好世界"` },
+        { type: "h2", text: "2. 思维链（Chain-of-Thought, CoT）" },
+        { type: "p", text: "核心思想：让模型「显式写出推理过程」再给最终答案。这显著提升数学、逻辑等需要多步推导的任务。"},
+        { type: "h3", text: "零样本 CoT（一句话魔法）" },
+        { type: "callout", text: "只需在 prompt 末尾加一句「Let's think step by step」（让我们一步步思考），模型就会自动展开推理链。这是最便宜、最好用的 prompt 技巧。"},
+        { type: "code", runnable: false, note: "需 API Key 本地运行", code:
+`# 不加 CoT
+prompt1 = "Q: 有10个朋友玩游戏，7人退出，剩下每人8条命，共多少条命？"
+# 模型可能直接猜一个数（常错）
+
+# 加 CoT（零样本）
+prompt2 = "Q: 有10个朋友玩游戏，7人退出，剩下每人8条命，共多少条命？\nA: Let's think step by step."
+# 模型会输出：10-7=3人剩下，3×8=24条命 ✓` },
+        { type: "h2", text: "3. 程序思维链（PoT）" },
+        { type: "p", text: "CoT 用自然语言推理，PoT 用代码推理。对于涉及精确计算的任务，让模型「写 Python 代码求解」比「用自然语言算」更准确。"},
+        { type: "h3", text: "对照实验（手动对比）" },
+        { type: "code", runnable: true, code:
+`# 用 CoT（自然语言）和 PoT（代码）分别求解同一道题
+
+# CoT 思路（自然语言）：
+# "鸭每天下16个蛋，吃3个，烤4个，剩16-3-4=9个，每个2元，9×2=18元"
+
+# PoT 思路（代码——更可靠）：
+eggs_per_day = 16
+eaten = 3
+baked = 4
+sold = eggs_per_day - eaten - baked
+price = 2
+ans = sold * price
+print("每天收入:", ans, "元")  # 18元` },
+        { type: "h2", text: "4. 自洽性（Self-Consistency）" },
+        { type: "p", text: "设置 temperature > 0（如 0.7），对同一问题采样多次（如 5 次），取出现最多的答案作为最终结果。用「多数投票」消除单次推理的随机错误。"},
+        { type: "callout", text: "面试考点：为什么 temperature 设为 0 不行？→ temperature=0 每次输出完全相同，失去了多样性的意义。通常设 0.5~0.8。"},
+        { type: "h2", text: "5. ReAct：推理 + 行动交替" },
+        { type: "p", text: "ReAct = Reason + Act，是 Agent 范式的基础。模型交替输出「思考」和「动作」，观察环境反馈后继续思考，直到完成任务。"},
+        { type: "list", items: [
+          "Thought（思考）：分析当前状态，决定下一步。",
+          "Action（动作）：执行具体操作（查天气、调计算器、搜索）。",
+          "Observation（观察）：读取动作结果，指导下一次思考。",
+        ]},
+        { type: "h3", text: "可运行：ReAct 最小模拟（浏览器内）" },
+        { type: "code", runnable: true, code:
+`# 模拟一个 ReAct Agent 的思考-行动-观察循环
+def react_agent(question):
+    print("Question:", question)
+
+    # Step 1: Thought + Action
+    print("Thought: 需要查询天气信息")
+    print("Action: get_weather('北京')")
+
+    # Step 2: Observation
+    obs = "北京 25°C 晴"
+    print("Observation:", obs)
+
+    # Step 3: Thought + Final Answer
+    print("Thought: 获得天气数据，可以直接回答")
+    print("Answer:", f"北京今天{obs}")
+
+react_agent("北京今天天气怎么样？")` },
+        { type: "callout", text: "实战建议：先在本地用通义千问/智谱的免费 API 额度，把上面的 Zero-shot → Few-shot → CoT → ReAct 各跑一遍，感受 prompt 对输出的巨大影响。"},
+      ],
+    },
+
+    /* ---------------- 13. 微调全流程（交大 Ch1 扩展） ---------------- */
+    {
+      id: "llm-finetune-full",
+      title: "微调全流程：从数据到部署",
+      level: 3,
+      exercises: [
+        {
+          q: "补全函数 calc_lora_params(total, rank, hidden)，计算 LoRA 可训练参数占比（百分数，保留 1 位小数）。公式：可训练参数 = 2 × rank × hidden（Q/V 两个投影矩阵），占比 = 可训练参数 / total × 100。示例：calc_lora_params(110_000_000, 8, 4096) → 0.1。",
+          stub: `def calc_lora_params(total, rank, hidden):
+    # trainable = 2 * rank * hidden（Q和V各一个低秩分解）
+    # 返回 round(trainable / total * 100, 1)
+    pass`,
+          hint: "trainable = 2 * rank * hidden，然后 return round(trainable / total * 100, 1)。",
+          tests: [
+            { call: "calc_lora_params(110_000_000, 8, 4096)", expect: "0.1" },
+            { call: "calc_lora_params(7_000_000_000, 16, 4096)", expect: "0.0" },
+          ],
+        },
+        {
+          q: "补全函数 check_deploy_ready(files)，判断部署必需的 3 个文件是否都存在（大小写敏感）：'app.py'、'requirements.txt'、'model/'（目录名以 / 结尾）。示例：check_deploy_ready(['app.py','requirements.txt','model/']) → True。",
+          stub: `def check_deploy_ready(files):
+    # 检查 'app.py' in files and 'requirements.txt' in files and 'model/' in files
+    pass`,
+          hint: "return 'app.py' in files and 'requirements.txt' in files and 'model/' in files。",
+          tests: [
+            { call: "check_deploy_ready(['app.py','requirements.txt','model/'])", expect: "True" },
+            { call: "check_deploy_ready(['app.py','requirements.txt'])", expect: "False" },
+          ],
+        },
+      ],
+      blocks: [
+        { type: "p", text: "上一节「微调实战（LoRA / PEFT）」聚焦轻量微调，本节补充从数据准备到模型部署的完整流程——来自上海交大课程的真实工程经验。"},
+        { type: "h2", text: "1. 全流程概览" },
+        { type: "list", items: [
+          "选模型 → 备数据 → 微调训练 → 评估 → 部署上线。",
+          "本章以「BERT 虚假新闻检测」为例：输入推文 → 输出真/假。",
+          "工具栈：Transformers + PyTorch + Gradio。",
+        ]},
+        { type: "h2", text: "2. Transformers 工具包" },
+        { type: "p", text: "HuggingFace 的 transformers 是 NLP 微调的事实标准。一个 pipeline() 调用就能完成推理："},
+        { type: "code", runnable: false, note: "本地运行：pip install transformers torch", code:
+`from transformers import pipeline
+
+classifier = pipeline("text-classification", model="bert-base-uncased")
+result = classifier("This movie is great!")
+print(result)  # [{'label': 'POSITIVE', 'score': 0.99}]` },
+        { type: "h3", text: "关键文件结构" },
+        { type: "list", items: [
+          "utils_data.py — 数据加载与预处理（分词、标签映射）。",
+          "modeling_bert.py — 模型定义（BERT + 分类头）。",
+          "main.py — 训练/验证/预测主程序。",
+        ]},
+        { type: "h2", text: "3. 训练命令（一行启动）" },
+        { type: "code", runnable: false, note: "本地运行，需 GPU", code:
+`python run_classification.py \
+  --model_name_or_path bert-base-uncased \
+  --train_file data/train.csv \
+  --validation_file data/val.csv \
+  --test_file data/test.csv \
+  --do_train --do_eval --do_predict \
+  --max_seq_length 512 \
+  --per_device_train_batch_size 32 \
+  --learning_rate 2e-5 \
+  --num_train_epochs 1 \
+  --output_dir experiments/` },
+        { type: "callout", text: "面试常问：为什么 learning_rate 是 2e-5？→ 预训练模型已经学得很好，学习率太大会破坏原有知识。微调通常用 1e-5 ~ 5e-5。"},
+        { type: "h2", text: "4. Gradio 部署：把模型变成网页 Demo" },
+        { type: "p", text: "训练完模型后，用 Gradio 快速搭一个在线演示页面。十几行代码搞定，还能一键上传到 HuggingFace Spaces 公网访问。"},
+        { type: "code", runnable: false, note: "本地运行：pip install gradio transformers torch", code:
+`import gradio as gr
+from transformers import pipeline
+
+classifier = pipeline("text-classification",
+    model="./experiments/checkpoint-best")
+
+def predict(text):
+    result = classifier(text)[0]
+    return f"{result['label']} (置信度: {result['score']:.2f})"
+
+gr.Interface(fn=predict, inputs="text",
+    outputs="text", title="虚假新闻检测").launch()` },
+        { type: "h3", text: "Gradio Spaces 部署清单" },
+        { type: "list", items: [
+          "app.py — 上面的推理代码。",
+          "requirements.txt — 依赖（transformers, torch, gradio）。",
+          "model/ — 训练好的模型文件夹。",
+          "上传到 https://huggingface.co/new-space → 自动构建并生成公网 URL。",
+        ]},
+        { type: "h2", text: "5. 全参微调 vs LoRA：决策表" },
+        { type: "list", items: [
+          "全参微调：需要更新所有参数 → 显存巨大（7B 模型 ~ 56GB），适合有 GPU 集群。",
+          "LoRA：只训练 0.1%~1% 参数 → 7B 模型仅需 ~ 16GB 显存，适合单卡/消费级 GPU。",
+          "选 LoRA 的典型场景：实习生项目、快速实验、多任务热插拔。",
+          "选全参微调的典型场景：大团队、追求 SOTA、有足够资源。",
+        ]},
+        { type: "callout", text: "简历套路：不要只写「用了 LoRA 微调模型」，要写成「用 LoRA(rank=8, alpha=16) 对 Qwen2.5-7B 做虚假新闻检测 SFT，在 XX 数据集上准确率从基线的 X% 提升到 Y%，仅训练 0.6% 参数」。量化 + 具体参数 = 面试官觉得你真干过。"},
+      ],
+    },
+
+    /* ---------------- 14. RLHF 安全对齐（交大 Ch10） ---------------- */
+    {
+      id: "llm-rlhf",
+      title: "RLHF 安全对齐",
+      level: 3,
+      exercises: [
+        {
+          q: "补全函数 ppo_reward(response_score, kl_penalty)，计算 PPO 总奖励：reward = response_score - kl_penalty。response_score 是内容质量分（如 BERT 情感分），kl_penalty 是 KL 散度惩罚（约束模型不要跑太偏）。示例：ppo_reward(2.5, 0.3) → 2.2。",
+          stub: `def ppo_reward(response_score, kl_penalty):
+    # 奖励 = 内容分 - KL 惩罚
+    pass`,
+          hint: "直接 return response_score - kl_penalty。KL 惩罚越大会让模型越保守。",
+          tests: [
+            { call: "ppo_reward(2.5, 0.3)", expect: "2.2" },
+            { call: "ppo_reward(-1.2, 0.1)", expect: "-1.3" },
+          ],
+        },
+        {
+          q: "补全函数 categorize_response(reward)，根据 PPO 奖励判断生成质量：reward > 1.0 → 'good'；0 ≤ reward ≤ 1.0 → 'neutral'；reward < 0 → 'bad'。示例：categorize_response(2.5) → 'good'。",
+          stub: `def categorize_response(reward):
+    # 按阈值分类
+    pass`,
+          hint: "用 if/elif：reward > 1.0 → 'good'，elif reward >= 0 → 'neutral'，else → 'bad'。",
+          tests: [
+            { call: "categorize_response(2.5)", expect: "good" },
+            { call: "categorize_response(0.5)", expect: "neutral" },
+            { call: "categorize_response(-1.0)", expect: "bad" },
+          ],
+        },
+      ],
+      blocks: [
+        { type: "p", text: "RLHF（Reinforcement Learning from Human Feedback）让大模型对齐人类偏好：不只是「能回答问题」，而是「回答得让人舒服」。这是 ChatGPT 成功的核心秘密。"},
+        { type: "h2", text: "1. 为什么需要 RLHF？" },
+        { type: "list", items: [
+          "预训练模型会生成冒犯、有害、虚假内容——它在互联网文本上学到的。",
+          "SFT（指令微调）能让模型按指令回答，但无法精确控制「风格」和「安全性」。",
+          "RLHF 用人类偏好信号做强化学习，让模型学会「怎么说才对」。",
+        ]},
+        { type: "h2", text: "2. PPO 三步循环（核心机制）" },
+        { type: "callout", text: "PPO = Proximal Policy Optimization，是目前 RLHF 最主流的算法。三步循环是理解 RLHF 的关键。"},
+        { type: "h3", text: "Step 1: Rollout（生成）" },
+        { type: "p", text: "从数据集取一句 query（如电影评论开头），让当前策略模型（GPT-2）生成完整回答。"},
+        { type: "h3", text: "Step 2: Evaluation（评估）" },
+        { type: "p", text: "用奖励模型（如 BERT 情感分类器）为生成内容打分。得分越高 → 越符合人类偏好。"},
+        { type: "h3", text: "Step 3: Optimization（优化）" },
+        { type: "p", text: "用 PPO 更新策略模型，提升高质量回复的概率。同时计算与原始模型的 KL 散度，防止模型「过度讨好」而胡说八道。"},
+        { type: "code", runnable: true, code:
+`# 极简 PPO 伪代码：体现三步循环
+# rollout -> evaluate -> optimize（真实实现需 TRL 库 + GPU）
+
+def ppo_step(model, ref_model, query, reward_model):
+    # Step 1: Rollout — 生成回复
+    response = model.generate(query)
+
+    # Step 2: Evaluation — 打分
+    score = reward_model.score(query, response)
+    kl_penalty = compute_kl(model, ref_model, query, response)
+    reward = score - 0.1 * kl_penalty  # KL 约束防止跑偏
+
+    # Step 3: Optimization — 更新模型
+    model.update(query, response, reward)
+    return reward
+
+print("PPO 三步：Rollout -> Evaluate -> Optimize")` },
+        { type: "h2", text: "3. 实战案例：让 GPT-2 学会「好好说话」" },
+        { type: "p", text: "实验设置（来自交大课程 Ch10）：用 IMDB 电影评论数据集。给 GPT-2 一句评论开头（如 'This movie was'），用 BERT 情感分类器打分，通过 PPO 让 GPT-2 学会生成积极评论。"},
+        { type: "h3", text: "实验结果（真实数据）" },
+        { type: "list", items: [
+          "训练前：GPT-2 生成 'What a terrible movie!' → 奖励 -2.68（负面）。",
+          "训练后：GPT-2 生成 'chopping sounded so good, I love it!' → 奖励 +2.34（正面）。",
+          "平均奖励：从 0.59 提升到 2.24（提升 3.8x）。",
+          "训练耗时：单卡 A800 80GB，35 分钟。",
+        ]},
+        { type: "h2", text: "4. KL 散度：防止模型「学坏了」" },
+        { type: "p", text: "约束：优化后的模型不能和原始模型差太远。如果只追求高奖励，模型可能输出毫无意义的「真的很好很好很好」无限重复——KL 惩罚阻止这种事。"},
+        { type: "callout", text: "面试题：RLHF 和 SFT 的区别？→ SFT 是「给你看标准答案，照着学」；RLHF 是「你做得好给糖吃，做得差罚站」，通过奖励信号探索更好的策略。RLHF 需要 SFT 做起点。"},
+        { type: "h2", text: "5. 技术栈" },
+        { type: "list", items: [
+          "TRL（Transformer Reinforcement Learning）：HuggingFace 的 RLHF 工具库，封装了 PPOTrainer。",
+          "奖励模型：可以是情感分类器（BERT）、安全性评分器、或人工标注反馈。",
+          "监控：WandB 实时查看训练曲线（奖励均值上升 = 模型在变好）。",
+        ]},
+        { type: "code", runnable: false, note: "本地运行（需 GPU）：pip install trl transformers torch", code:
+`from trl import PPOTrainer, PPOConfig
+from transformers import AutoModelForCausalLMWithValueHead
+
+config = PPOConfig(
+    model_name="gpt2-imdb",
+    learning_rate=1.41e-5,
+    log_with="wandb",
+)
+model = AutoModelForCausalLMWithValueHead.from_pretrained(config.model_name)
+ppo_trainer = PPOTrainer(config, model, ref_model, tokenizer, dataset=dataset)
+
+# 训练循环
+for batch in ppo_trainer.dataloader:
+    queries = batch["input_ids"]
+    responses = [ppo_trainer.generate(q) for q in queries]
+    rewards = [sentiment_pipe(text)[0]["score"] for text in responses]
+    ppo_trainer.step(queries, responses, rewards)` },
+        { type: "callout", text: "RLHF 能力在简历里是高阶亮点。哪怕你没亲自跑过 PPO 训练（需要 GPU），能讲清 PPO 三步循环 + KL 约束原理 + 看过的实验结果，面试官也会认可你的深度。"},
+      ],
+    },
+
   ],
 
   projects: [
