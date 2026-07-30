@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM 实验室 · 生成式 AI 学习平台</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/material-darker.min.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🧠</div>
+        <div class="brand-text">
+          <strong>LLM 实验室</strong>
+          <small>生成式 AI 学习平台</small>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <div class="nav-group">
+          <div class="nav-group-title">理论知识</div>
+          <div id="theoryNav"></div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-title">阶段项目</div>
+          <div id="projectNav"></div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-title">工具</div>
+          <button class="nav-item" data-view="playground">🧪 代码沙盒</button>
+          <button class="nav-item" data-view="mentor">💬 AI 导师</button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="ghost-btn" id="settingsBtn">⚙️ 导师设置</button>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div class="topbar-title" id="topbarTitle">欢迎</div>
+        <div class="topbar-actions">
+          <span class="badge" id="pyStatus">Python: 加载中…</span>
+        </div>
+      </header>
+      <section class="content" id="content"></section>
+    </main>
+  </div>
+
+  <!-- 导师设置弹窗 -->
+  <div class="modal-mask" id="settingsModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>AI 导师设置</h3>
+        <button class="icon-btn" id="closeSettings">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">默认使用内置「模拟导师」即可对话。如需接入真实大模型，填写下方配置（兼容 OpenAI 接口）。</p>
+        <label>接口地址 (Base URL)
+          <input type="text" id="cfgBaseUrl" placeholder="https://api.openai.com/v1" />
+        </label>
+        <label>API Key
+          <input type="password" id="cfgApiKey" placeholder="sk-..." />
+        </label>
+        <label>模型名称
+          <input type="text" id="cfgModel" placeholder="gpt-4o-mini" />
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" id="cfgUseReal" /> 启用真实模型（否则使用模拟导师）
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="primary-btn" id="saveSettings">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.min.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/runner.js"></script>
+  <script src="js/mentor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
